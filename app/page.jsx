@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 const flavors=[
  {id:'classic',name:'Classic Strawberry',color:'#64131e',ink:'#fff8e9'},
@@ -44,7 +45,7 @@ export default function Home(){
  <main>
  <section id="home" ref={journey} className="journey" aria-label="Scroll to explore three flavors">
  <div ref={stage} className="stage" style={{'--theme':flavor.color,'--ink':flavor.ink}}>
- <header className="hero-header"><a className="logo" href="#home" onClick={e=>{e.preventDefault();go(0);}}>BerryBurst<span>.</span></a><a className="pill" href="#order">Order now <span>↗</span></a></header>
+ <header className="hero-header"><a className="logo" href="#home" onClick={e=>{e.preventDefault();go(0);}}>BerryBurst<span>.</span></a><nav className="hero-nav"><Link className="journal-link" href="/blog/">Journal</Link><a className="pill" href="#order">Order now <span>↗</span></a></nav></header>
  <div className="hero-image">{flavors.map((f,i)=><img key={f.id} src={image(f.id)} alt={f.name+' product photography'} width="1649" height="928" className={'photo photo-'+f.id} aria-hidden={i!==active} fetchPriority={i===0?'high':'auto'} decoding="async"/>)}</div>
  <h1><span>Fresh</span><span>Burst.</span></h1>
  <div className="hero-bottom"><div className="choices">{flavors.map((f,i)=><button key={f.id} aria-pressed={active===i} onClick={()=>go(i)}>{['Classic','Mint','Cream'][i]}</button>)}</div><div className="counter" aria-live="polite"><span>0{active+1} / 03</span><span>{flavor.name}</span></div><a className="down" href="#order" aria-label="Order">↓</a></div>
