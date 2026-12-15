@@ -10,28 +10,44 @@ export default function Home(){
  const journey=useRef(null),stage=useRef(null),[active,setActive]=useState(0),[order,setOrder]=useState(0),[qty,setQty]=useState(1),[result,setResult]=useState(false);
  const flavor=flavors[active];
  useEffect(()=>{
-  let raf=0,previous=-1;
-  const update=()=>{raf=0;const el=journey.current, pin=stage.current;if(!el||!pin)return;
-   const range=Math.max(1,el.offsetHeight-pin.offsetHeight);
-   const progress=Math.max(0,Math.min(1,-el.getBoundingClientRect().top/range));
-   const next=Math.min(2,Math.floor(progress*3));
-   pin.style.setProperty('--progress',progress.toFixed(4));
-   pin.style.setProperty('--lift',Math.round(Math.sin(progress*Math.PI*3)*9)+'px');
+  const pin=stage.current, el=journey.current;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let raf=0, target=0, current=0, previous=-1, last=0;
+  const clamp=(x)=>Math.max(0,Math.min(1,x));
+  const ease=(x)=>{x=clamp(x);return x*x*x*(x*(x*6-15)+10)};
+  const measure=()=>{target=clamp(-el.getBoundingClientRect().top/Math.max(1,el.offsetHeight-pin.offsetHeight));};
+  const paint=(time)=>{
+   raf=0;const dt=Math.min(50,time-last||16);last=time;
+   current=reduced.matches?target:current+(target-current)*(1-Math.exp(-dt/95));
+   if(Math.abs(target-current)<.00015)current=target;
+   // Overlapping, staggered crossfades; the base photograph stays opaque.
+   const a=ease((current-.18)/.26),b=ease((current-.60)/.26);
+   const pulse=reduced.matches?0:Math.max(Math.sin(a*Math.PI),Math.sin(b*Math.PI));
+   pin.style.setProperty('--mint',reduced.matches?Number(current>=.31):a);
+   pin.style.setProperty('--cream',reduced.matches?Number(current>=.73):b);
+   pin.style.setProperty('--progress',current);
+   // Squash and stretch applies only to the typography, never the photograph.
+   pin.style.setProperty('--sx',1-.045*pulse);
+   pin.style.setProperty('--sy',1+.045*pulse);
+   pin.style.setProperty('--lift',(-10*pulse)+'px');
+   const next=current>=.73?2:current>=.31?1:0;
    if(next!==previous){previous=next;setActive(next);setOrder(next);setResult(false);}
+   if(current!==target)raf=requestAnimationFrame(paint);
   };
-  const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);};
-  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);update();
-  return()=>{window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);if(raf)cancelAnimationFrame(raf);};
+  const onScroll=()=>{measure();if(!raf){last=0;raf=requestAnimationFrame(paint);}};
+  measure();current=target;paint(0);
+  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);reduced.addEventListener('change',onScroll);
+  return()=>{window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);reduced.removeEventListener('change',onScroll);if(raf)cancelAnimationFrame(raf);};
  },[]);
- function go(i){const el=journey.current,pin=stage.current;const range=el.offsetHeight-pin.offsetHeight;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+range*(i===0?0:(i+.5)/3),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
+ function go(i){const el=journey.current,pin=stage.current;const range=el.offsetHeight-pin.offsetHeight;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+range*[0,.52,1][i],behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
  return <>
- <header><a className="logo" href="#home">BerryBurst<span>.</span></a><a className="pill" href="#order">Order now ↗</a></header>
  <main>
  <section id="home" ref={journey} className="journey" aria-label="Scroll to explore three flavors">
  <div ref={stage} className="stage" style={{'--theme':flavor.color,'--ink':flavor.ink}}>
- <div className="hero-image">{flavors.map((f,i)=><img key={f.id} src={image(f.id)} alt={f.name+' product photography'} width="1649" height="928" className={i===active?'visible':''} aria-hidden={i!==active} fetchPriority={i===0?'high':'auto'} decoding="async"/>)}</div>
+ <header className="hero-header"><a className="logo" href="#home" onClick={e=>{e.preventDefault();go(0);}}>BerryBurst<span>.</span></a><a className="pill" href="#order">Order now <span>↗</span></a></header>
+ <div className="hero-image">{flavors.map((f,i)=><img key={f.id} src={image(f.id)} alt={f.name+' product photography'} width="1649" height="928" className={'photo photo-'+f.id} aria-hidden={i!==active} fetchPriority={i===0?'high':'auto'} decoding="async"/>)}</div>
  <h1><span>Fresh</span><span>Burst.</span></h1>
- <div className="hero-bottom"><div className="choices">{flavors.map((f,i)=><button key={f.id} aria-pressed={active===i} onClick={()=>go(i)}>{['Classic','Mint','Cream'][i]}</button>)}</div><div className="counter" aria-live="polite">0{active+1} / 03</div><a className="down" href="#order" aria-label="Order">↓</a></div>
+ <div className="hero-bottom"><div className="choices">{flavors.map((f,i)=><button key={f.id} aria-pressed={active===i} onClick={()=>go(i)}>{['Classic','Mint','Cream'][i]}</button>)}</div><div className="counter" aria-live="polite"><span>0{active+1} / 03</span><span>{flavor.name}</span></div><a className="down" href="#order" aria-label="Order">↓</a></div>
  <div className="progress" aria-hidden="true"><i/></div>
  </div></section>
  <section id="order" className="order"><div className="order-photo"><img src={image(flavors[order].id)} alt={flavors[order].name} width="1649" height="928" loading="lazy"/></div><div><p className="eyebrow">THE COLLECTION / 250 ML</p><h2>Make it<br/>yours.</h2><form onSubmit={e=>{e.preventDefault();setResult(true);}}>
