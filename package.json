@@ -1,0 +1,16 @@
+{
+  "name": "berryburst",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/prepare-images.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/prepare-images.mjs",
+    "build": "next build"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}
